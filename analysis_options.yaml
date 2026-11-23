@@ -20,3 +20,6 @@ linter:
     - type_annotate_public_apis
     - only_throw_errors
     - avoid_catches_without_on_clauses
+
+formatter:
+  page_width: 160

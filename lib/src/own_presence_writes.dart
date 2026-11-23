@@ -74,11 +74,7 @@ abstract class OwnPresenceWrites {
     stopBeats();
     final made = connection;
     if (made == null) return true;
-    final written = await _write(
-      PresenceErrors.offline,
-      () => config.remote.offline(id, made, timeout: timeout),
-      queuedCounts: timeout == null,
-    );
+    final written = await _write(PresenceErrors.offline, () => config.remote.offline(id, made, timeout: timeout), queuedCounts: timeout == null);
     if (!written) return false;
     await cancelDisconnectIfAny(id);
     if (connection == made) connection = null;
@@ -90,11 +86,7 @@ abstract class OwnPresenceWrites {
   Future<bool> writeHidden(String id, {Duration? timeout}) async {
     stopBeats();
     final made = connection;
-    final written = await _write(
-      PresenceErrors.hidden,
-      () => config.remote.hidden(id, made, timeout: timeout),
-      queuedCounts: timeout == null,
-    );
+    final written = await _write(PresenceErrors.hidden, () => config.remote.hidden(id, made, timeout: timeout), queuedCounts: timeout == null);
     if (!written) return made == null;
     hiddenWritten = true;
     await cancelDisconnectIfAny(id);

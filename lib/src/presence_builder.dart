@@ -41,6 +41,5 @@ class _PresenceBuilderState extends State<PresenceBuilder> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder(valueListenable: _presence, builder: widget.builder, child: widget.child);
+  Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: _presence, builder: widget.builder, child: widget.child);
 }

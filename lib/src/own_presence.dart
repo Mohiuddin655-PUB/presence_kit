@@ -38,10 +38,10 @@ class OwnPresence extends OwnPresenceWrites {
     );
   }
 
-  /// Logout, while still signed in: offline (or hidden) within signOutTimeout, and nothing left online.
-  Future<void> stop() async {
+  /// Logout: offline (or hidden) within signOutTimeout, and nothing left online. [write] false: signed out already.
+  Future<void> stop({bool write = true}) async {
     final id = _forget();
-    if (id.isEmpty || !connected) return forgetConnection();
+    if (!write || id.isEmpty || !connected) return forgetConnection();
     final timeout = config.signOutTimeout;
     final gone = await (shown ? writeOffline(id, timeout: timeout) : writeHidden(id, timeout: timeout));
     if (!gone) await reconnectIfServer();

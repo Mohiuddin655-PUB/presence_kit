@@ -123,23 +123,7 @@ class MemoryPresenceRemote implements PresenceRemote {
     _disconnects.clear();
   }
 
-  void _edit(
-    String uid,
-    Map<String, int?> connections, {
-    required int at,
-    String? state,
-    bool hidden = false,
-    int? version,
-  }) {
-    put(
-      uid,
-      PresenceNode(
-        connections: connections,
-        at: at,
-        hidden: hidden,
-        state: state,
-        version: version ?? _nodes[uid]?.version,
-      ),
-    );
+  void _edit(String uid, Map<String, int?> connections, {required int at, String? state, bool hidden = false, int? version}) {
+    put(uid, PresenceNode(connections: connections, at: at, hidden: hidden, state: state, version: version ?? _nodes[uid]?.version));
   }
 }

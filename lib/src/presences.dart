@@ -31,10 +31,11 @@ class Presences {
   }
 
   /// Logout, before the sign-out, while it may still write: offline (or hidden), nothing left online, every listener
-  /// closed.
-  Future<void> stop() async {
+  /// closed. [signedIn] false (signed out already, as by the server): nothing written, the backend takes the
+  /// connection as gone.
+  Future<void> stop({bool signedIn = true}) async {
     _watches.stop();
-    await _own.stop();
+    await _own.stop(write: signedIn);
   }
 
   /// Delete Account, before the account goes: the whole presence removed; others' listeners stay until [stop], called

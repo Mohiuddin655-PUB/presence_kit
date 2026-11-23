@@ -1,0 +1,73 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
+
+import 'presence_remote.dart';
+
+/// How the backend learns that a phone is gone.
+enum PresenceMode {
+  /// The backend runs a disconnect write itself when it loses the phone (Firebase Realtime Database, Supabase, a
+  /// socket server).
+  server,
+
+  /// The backend can't: each connection keeps its own time fresh, and one not freshened within
+  /// [PresenceConfig.staleAfter] is taken as gone (Firestore, plain HTTP).
+  heartbeat,
+}
+
+/// Something the package couldn't do, for the app to record: [where] is one of PresenceErrors.
+typedef PresenceErrorReporter = void Function(Object error, StackTrace stack, String where);
+
+/// What the app gives [Presences.init]: its backend, the account's switches, and every time the flow waits.
+class PresenceConfig {
+  /// Throws an [ArgumentError] when [staleAfter] is under twice [heartbeatEvery]: one late beat would show someone
+  /// offline.
+  PresenceConfig({
+    required this.remote,
+    required this.activeStatus,
+    required this.mayUse,
+    required this.phoneOnline,
+    this.mode = PresenceMode.server,
+    this.offlineGrace = const Duration(seconds: 10),
+    this.unwatchGrace = const Duration(seconds: 8),
+    this.heartbeatEvery = const Duration(seconds: 60),
+    this.staleAfter = const Duration(minutes: 2),
+    this.signOutTimeout = const Duration(seconds: 3),
+    this.onError,
+  }) {
+    if (staleAfter < heartbeatEvery * 2) {
+      throw ArgumentError.value(staleAfter, 'staleAfter', 'must be at least twice heartbeatEvery');
+    }
+  }
+
+  /// The backend: where and how presence is written and read.
+  final PresenceRemote remote;
+
+  /// The account's Active Status: false hides the account (offline, no last active).
+  final ValueListenable<bool> activeStatus;
+
+  /// The account may use the app: false (banned, suspended) hides it as Active Status off does.
+  final ValueListenable<bool> mayUse;
+
+  /// This phone can reach the internet: while false, nobody's presence is given, as it may be old.
+  final ValueListenable<bool> phoneOnline;
+
+  /// How the backend learns that a phone is gone.
+  final PresenceMode mode;
+
+  /// The app left the screen: offline only after this, so a quick switch doesn't show offline.
+  final Duration offlineGrace;
+
+  /// No screen shows someone: their listener closes only after this.
+  final Duration unwatchGrace;
+
+  /// A beat while online: server mode refreshes the last active time, heartbeat mode the connection's own time.
+  final Duration heartbeatEvery;
+
+  /// heartbeat mode: a connection not freshened within this is gone.
+  final Duration staleAfter;
+
+  /// The longest [Presences.stop] and [Presences.remove] wait for their write.
+  final Duration signOutTimeout;
+
+  /// Told of each failure the flow carries on from.
+  final PresenceErrorReporter? onError;
+}

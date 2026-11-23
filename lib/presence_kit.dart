@@ -1,0 +1,12 @@
+/// Who is online, as on Messenger, for any app and any backend: [Presences] (the own presence and others' while on
+/// screen), [PresenceBuilder] (auto), [PresenceConfig] (the mode and every time), and the backend behind
+/// [PresenceRemote]. See README.md.
+library;
+
+export 'error_codes/presence_errors.dart';
+export 'src/memory_presence_remote.dart';
+export 'src/presence_builder.dart';
+export 'src/presence_config.dart';
+export 'src/presence_remote.dart';
+export 'src/presences.dart';
+export 'src/user_presence.dart';

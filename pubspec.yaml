@@ -1,0 +1,16 @@
+name: presence_kit
+description: "Who is online, as on Messenger, for any app and any backend: one connection per device, a server or heartbeat mode, a grace before offline, hidden on request, and one shared listener for each person on screen (Presences.i, PresenceBuilder). No external package: the backend is the app's, behind PresenceRemote."
+version: 1.0.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.2
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

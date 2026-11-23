@@ -112,12 +112,12 @@ class MemoryPresenceRemote implements PresenceRemote {
 
   int get _now => DateTime.now().millisecondsSinceEpoch;
 
-  /// Only removes, as the real one does: nothing comes back to a node that is gone.
+  /// Removes the connection and sets at, as the real one does: nothing comes back to a node that is gone.
   void _runDisconnects() {
     for (final MapEntry(key: id, value: uid) in _disconnects.entries.toList()) {
       final node = _nodes[uid];
       if (node != null && node.connections.containsKey(id)) {
-        _edit(uid, {...node.connections}..remove(id), at: node.at, state: node.state, hidden: node.hidden);
+        _edit(uid, {...node.connections}..remove(id), at: _now, state: node.state, hidden: node.hidden);
       }
     }
     _disconnects.clear();

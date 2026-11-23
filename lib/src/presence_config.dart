@@ -31,6 +31,7 @@ class PresenceConfig {
     this.heartbeatEvery = const Duration(seconds: 60),
     this.staleAfter = const Duration(minutes: 2),
     this.signOutTimeout = const Duration(seconds: 3),
+    this.beatWhileOnline = false,
     this.onError,
   }) {
     if (staleAfter < heartbeatEvery * 2) {
@@ -59,11 +60,16 @@ class PresenceConfig {
   /// No screen shows someone: their listener closes only after this.
   final Duration unwatchGrace;
 
-  /// A beat while online: server mode refreshes the last active time, heartbeat mode the connection's own time.
+  /// A beat while online: heartbeat mode refreshes the connection's own time; server mode, only with [beatWhileOnline],
+  /// the last active time.
   final Duration heartbeatEvery;
 
   /// heartbeat mode: a connection not freshened within this is gone.
   final Duration staleAfter;
+
+  /// server mode: beat while online too, refreshing the last active time, for a backend whose disconnect write can't
+  /// set a time. heartbeat mode always beats.
+  final bool beatWhileOnline;
 
   /// The longest [Presences.stop] and [Presences.remove] wait for their write.
   final Duration signOutTimeout;

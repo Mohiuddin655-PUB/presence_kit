@@ -44,7 +44,8 @@ abstract interface class PresenceRemote {
   /// A new id for this device's connection, unique among the account's devices.
   String newConnectionId();
 
-  /// server mode: the backend removes [uid]'s connection [id] itself when it loses the phone, and nothing else.
+  /// server mode: when the backend loses the phone, it removes [uid]'s connection [id] and sets at to its own time,
+  /// itself; on a node that is gone, it must bring nothing back.
   Future<void> leaveDisconnect(String uid, String id);
 
   /// server mode: the disconnect write left for [id] is cancelled.

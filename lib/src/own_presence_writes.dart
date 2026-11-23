@@ -65,7 +65,8 @@ abstract class OwnPresenceWrites {
     }
     hiddenWritten = false;
     _beats?.cancel();
-    _beats = Timer.periodic(config.heartbeatEvery, (_) => unawaited(_beat()));
+    // server mode needs no beat: its disconnect write sets the last active time.
+    if (_heartbeat || config.beatWhileOnline) _beats = Timer.periodic(config.heartbeatEvery, (_) => unawaited(_beat()));
   }
 
   /// This connection removed; offline with the server's time. [timeout] (signing out): a write still queued counts as

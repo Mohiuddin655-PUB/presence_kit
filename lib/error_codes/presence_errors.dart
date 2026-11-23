@@ -18,6 +18,9 @@ abstract final class PresenceErrors {
   /// A listener that failed without a refusal.
   static const watch = 'presence watch';
 
+  /// Reading the online count.
+  static const count = 'presence count';
+
   /// The backend's connection state.
   static const connection = 'presence connection';
 }

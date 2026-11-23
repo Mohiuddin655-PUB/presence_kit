@@ -74,6 +74,12 @@ abstract interface class PresenceRemote {
   /// server mode: the backend's connection closed and opened again, so the server runs the disconnect writes left.
   Future<void> reconnect();
 
+  /// How many have the app open, as the server last counted it; null when there is none.
+  Future<int?> readCount();
+
+  /// The same count, each time the server writes it again (only with PresenceConfig.countLive).
+  Stream<int?> watchCount();
+
   /// [uid]'s node, each time it changes; null when there is none. Fails with [PresenceRefused] when not allowed.
   Stream<PresenceNode?> watch(String uid);
 }

@@ -7,6 +7,8 @@ export 'error_codes/presence_errors.dart';
 export 'src/memory_presence_remote.dart';
 export 'src/presence_builder.dart';
 export 'src/presence_config.dart';
+export 'src/presence_count.dart';
+export 'src/presence_counter.dart';
 export 'src/presence_remote.dart';
 export 'src/presences.dart';
 export 'src/user_presence.dart';

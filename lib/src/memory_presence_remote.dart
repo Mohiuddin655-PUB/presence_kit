@@ -8,6 +8,8 @@ class MemoryPresenceRemote implements PresenceRemote {
   final _nodes = <String, PresenceNode>{};
   final _changes = StreamController<String>.broadcast();
   final _links = StreamController<bool>.broadcast();
+  final _counts = StreamController<int?>.broadcast();
+  int? _count;
   final _disconnects = <String, String>{};
   bool _connected = true;
   int _ids = 0;
@@ -25,6 +27,12 @@ class MemoryPresenceRemote implements PresenceRemote {
     _changes.add(uid);
   }
 
+  /// Sets the online count as a server would.
+  void putCount(int? count) {
+    _count = count;
+    _counts.add(count);
+  }
+
   /// The phone connects or loses the backend; lost, the disconnect writes left run.
   void setConnected(bool connected) {
     _connected = connected;
@@ -36,6 +44,7 @@ class MemoryPresenceRemote implements PresenceRemote {
   Future<void> dispose() async {
     await _changes.close();
     await _links.close();
+    await _counts.close();
   }
 
   @override
@@ -102,6 +111,15 @@ class MemoryPresenceRemote implements PresenceRemote {
 
   @override
   Future<void> reconnect() async => _runDisconnects();
+
+  @override
+  Future<int?> readCount() async => _count;
+
+  @override
+  Stream<int?> watchCount() async* {
+    yield _count;
+    yield* _counts.stream;
+  }
 
   @override
   Stream<PresenceNode?> watch(String uid) async* {

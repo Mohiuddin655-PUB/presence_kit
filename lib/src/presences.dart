@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 
 import 'own_presence.dart';
+import 'presence_count.dart';
 import 'presence_config.dart';
 import 'presence_watches.dart';
 import 'user_presence.dart';
@@ -8,7 +9,7 @@ import 'user_presence.dart';
 /// Who is online (docs/anom/architectures/*/presences): the signed-in account's own presence, and others' while they
 /// are on screen. [init] once, then [i].
 class Presences {
-  Presences._(PresenceConfig config) : _own = OwnPresence(config), _watches = PresenceWatches(config);
+  Presences._(PresenceConfig config) : _own = OwnPresence(config), _watches = PresenceWatches(config), count = PresenceCount(config);
 
   static Presences? _instance;
 
@@ -22,6 +23,10 @@ class Presences {
   }
 
   final OwnPresence _own;
+
+  /// How many have the app open (manual; PresenceCounter does it itself): followed while anyone listens; null while
+  /// there is none. Remove each listener added.
+  final PresenceCount count;
   final PresenceWatches _watches;
 
   /// [uid] is signed in (a login, or a launch still signed in): online while on screen, and others' watches listen.

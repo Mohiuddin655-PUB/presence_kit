@@ -13,6 +13,15 @@ enum PresenceMode {
   heartbeat,
 }
 
+/// What the account's node keeps.
+enum PresenceTrack {
+  /// One state for the account, shared by its devices: the last device to write wins.
+  state,
+
+  /// One connection for each device ([PresenceRemote.deviceId]): online while any one of them is open.
+  devices,
+}
+
 /// Something the package couldn't do, for the app to record: [where] is one of PresenceErrors.
 typedef PresenceErrorReporter = void Function(Object error, StackTrace stack, String where);
 
@@ -26,6 +35,7 @@ class PresenceConfig {
     required this.mayUse,
     required this.phoneOnline,
     this.mode = PresenceMode.server,
+    this.track = PresenceTrack.state,
     this.offlineGrace = const Duration(seconds: 10),
     this.unwatchGrace = const Duration(seconds: 8),
     this.heartbeatEvery = const Duration(seconds: 60),
@@ -55,6 +65,9 @@ class PresenceConfig {
 
   /// How the backend learns that a phone is gone.
   final PresenceMode mode;
+
+  /// What the account's node keeps: one state, or one connection for each device.
+  final PresenceTrack track;
 
   /// The app left the screen: offline only after this, so a quick switch doesn't show offline.
   final Duration offlineGrace;

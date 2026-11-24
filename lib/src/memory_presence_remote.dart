@@ -10,9 +10,14 @@ class MemoryPresenceRemote implements PresenceRemote {
   final _links = StreamController<bool>.broadcast();
   final _counts = StreamController<int?>.broadcast();
   int? _count;
-  final _disconnects = <String, String>{};
+
+  /// The disconnect write left, by uid: the device's connection to remove, or null to write offline.
+  final _disconnects = <String, String?>{};
   bool _connected = true;
-  int _ids = 0;
+  static int _devices = 0;
+
+  /// This instance's device: one id for its whole life.
+  final _device = 'memory-${_devices++}';
 
   /// Uids whose presence is refused (not a contact).
   final refused = <String>{};
@@ -57,40 +62,42 @@ class MemoryPresenceRemote implements PresenceRemote {
   Duration get clockOffset => Duration.zero;
 
   @override
-  String newConnectionId() => 'memory-${_ids++}';
+  String deviceId() => _device;
 
   @override
-  Future<void> leaveDisconnect(String uid, String id) async => _disconnects[id] = uid;
+  Future<void> leaveDisconnect(String uid, {String? device}) async => _disconnects[uid] = device;
 
   @override
-  Future<void> cancelDisconnect(String uid, String id) async => _disconnects.remove(id);
+  Future<void> cancelDisconnect(String uid) async => _disconnects.remove(uid);
 
   @override
-  Future<void> online(String uid, String id, {required bool heartbeat, required int version}) async {
+  Future<void> online(String uid, {String? device, bool heartbeat = false, int? version}) async {
     final node = _nodes[uid];
     final now = _now;
-    _edit(uid, {...?node?.connections, id: heartbeat ? now : null}, at: now, state: 'online', version: version);
+    final connections = {...?node?.connections, ?device: heartbeat ? now : null};
+    _edit(uid, connections, at: now, state: 'online', version: version);
   }
 
   @override
-  Future<void> offline(String uid, String id, {Duration? timeout}) async {
+  Future<void> offline(String uid, {String? device, Duration? timeout}) async {
     final node = _nodes[uid];
-    _edit(uid, {...?node?.connections}..remove(id), at: _now, state: 'offline', hidden: node?.hidden ?? false);
+    _edit(uid, {...?node?.connections}..remove(device), at: _now, state: 'offline', hidden: node?.hidden ?? false);
   }
 
   @override
-  Future<void> hidden(String uid, String? id, {Duration? timeout}) async {
+  Future<void> hidden(String uid, {String? device, Duration? timeout}) async {
     final node = _nodes[uid];
-    _edit(uid, {...?node?.connections}..remove(id), at: 0, state: 'offline', hidden: true);
+    _edit(uid, {...?node?.connections}..remove(device), at: 0, state: 'offline', hidden: true);
   }
 
   @override
-  Future<bool> beat(String uid, String id, {required bool heartbeat}) async {
+  Future<bool> beat(String uid, {String? device, bool heartbeat = false}) async {
     final node = _nodes[uid];
-    if (node == null || !node.connections.containsKey(id)) return false;
+    if (node == null || (device != null && !node.connections.containsKey(device))) return false;
     final now = _now;
-    final connections = heartbeat ? {...node.connections, id: now} : node.connections;
-    _edit(uid, connections, at: heartbeat ? node.at : now, state: node.state, hidden: node.hidden);
+    final own = device != null && heartbeat;
+    final connections = own ? {...node.connections, device: now} : node.connections;
+    _edit(uid, connections, at: own ? node.at : now, state: node.state, hidden: node.hidden);
     return true;
   }
 
@@ -122,7 +129,7 @@ class MemoryPresenceRemote implements PresenceRemote {
   }
 
   @override
-  Stream<PresenceNode?> watch(String uid) async* {
+  Stream<PresenceNode?> watch(String uid, {bool devices = false}) async* {
     if (refused.contains(uid)) throw PresenceRefused(uid);
     yield _nodes[uid];
     yield* _changes.stream.where((changed) => changed == uid).map((_) => _nodes[uid]);
@@ -130,12 +137,16 @@ class MemoryPresenceRemote implements PresenceRemote {
 
   int get _now => DateTime.now().millisecondsSinceEpoch;
 
-  /// Removes the connection and sets at, as the real one does: nothing comes back to a node that is gone.
+  /// Writes offline (devices track: removes the connection) and sets at, as the real one does: nothing comes back to a
+  /// node that is gone.
   void _runDisconnects() {
-    for (final MapEntry(key: id, value: uid) in _disconnects.entries.toList()) {
+    for (final MapEntry(key: uid, value: device) in _disconnects.entries.toList()) {
       final node = _nodes[uid];
-      if (node != null && node.connections.containsKey(id)) {
-        _edit(uid, {...node.connections}..remove(id), at: _now, state: node.state, hidden: node.hidden);
+      if (node == null) continue;
+      if (device == null) {
+        _edit(uid, node.connections, at: _now, state: 'offline', hidden: node.hidden);
+      } else if (node.connections.containsKey(device)) {
+        _edit(uid, {...node.connections}..remove(device), at: _now, state: node.state, hidden: node.hidden);
       }
     }
     _disconnects.clear();

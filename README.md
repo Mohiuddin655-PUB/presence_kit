@@ -2,11 +2,14 @@
 
 Who is online, as on Messenger, for any app and any backend. No external package.
 
-- Online while any one of the account's devices has the app open; offline after `offlineGrace` once it leaves the screen.
+- Online while the app is open; offline after `offlineGrace` once it leaves the screen.
+- `PresenceTrack.state` (default): one `state` for the account, shared by its devices: the last device to write wins.
+  `PresenceTrack.devices`: one connection for each device (`PresenceRemote.deviceId()`, kept on the phone), so the
+  account is online while any one of them is open.
 - Hidden (offline, no last active) while Active Status is off or the account may not use the app.
 - One shared listener for each person on screen; closed `unwatchGrace` after the last screen leaves.
-- `PresenceMode.server`: the backend removes a lost phone's connection itself. `PresenceMode.heartbeat`: each
-  connection keeps its time fresh, and one older than `staleAfter` is gone.
+- `PresenceMode.server`: the backend writes a lost phone offline (devices track: removes its connection) itself.
+  `PresenceMode.heartbeat`: an online device keeps its time fresh, and one older than `staleAfter` is gone.
 
 ```dart
 Presences.init(PresenceConfig(remote: myRemote, activeStatus: ..., mayUse: ..., phoneOnline: ...));
@@ -37,15 +40,13 @@ can run something on a timer.
 
 ### Counting on the server (what "online" means)
 
-Count a node when:
-- it is not `hidden`, and
-- it has the version mark (`v`) and at least one open connection, or
-- it has no version mark (an older app version) and its `state` is `online`.
+Count a node when it is not `hidden`, and:
+- state track: its `state` is `online` (a lost phone's disconnect write sets it offline);
+- devices track: it has the version mark (`v`) and at least one open connection, or no version mark and its `state`
+  is `online`. Don't count a node with `v` and no connection: a crash left its `state` as online. Setting its `state`
+  to offline in a transaction (only while it still has no connection) keeps the next count's query small.
 
-Don't count a node with `v` and no connection: a crash left its `state` as online. Setting its `state` to offline
-in a transaction (only while it still has no connection) keeps the next count's query small.
-
-In heartbeat mode, a connection counts only while its beat is newer than `staleAfter`.
+In heartbeat mode, a node (devices track: a connection) counts only while its beat is newer than `staleAfter`.
 
 ### Using it
 

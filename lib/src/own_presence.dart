@@ -43,8 +43,8 @@ class OwnPresence extends OwnPresenceWrites {
     final id = _forget();
     if (!write || id.isEmpty || !connected) return forgetConnection();
     final timeout = config.signOutTimeout;
-    final gone = await (shown ? writeOffline(id, timeout: timeout) : writeHidden(id, timeout: timeout));
-    if (!gone) await reconnectIfServer();
+    final written = await (shown ? writeOffline(id, timeout: timeout) : writeHidden(id, timeout: timeout));
+    if (!written) await reconnectIfServer();
     forgetConnection();
   }
 
@@ -88,7 +88,7 @@ class OwnPresence extends OwnPresenceWrites {
   Future<void> goOnline() {
     if (uid.isEmpty || !onScreen || !connected) return Future.value();
     if (!shown) return hiddenWritten ? Future.value() : writeHidden(uid);
-    if (connection != null) return Future.value();
+    if (onlineWritten) return Future.value();
     // Not a finally: the same call must be what a second caller waits for.
     return _goingOnline ??= writeOnline(uid).whenComplete(() => _goingOnline = null);
   }

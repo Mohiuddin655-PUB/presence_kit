@@ -89,7 +89,7 @@ class PresenceWatches {
 
   void _listen(String uid, _Watch watched) {
     watched.updates = _config.remote
-        .watch(uid)
+        .watch(uid, devices: _config.track == PresenceTrack.devices)
         .listen(
           (node) {
             watched.node = node;
@@ -115,7 +115,7 @@ class PresenceWatches {
     }
   }
 
-  /// What the UI is given now; heartbeat mode: given again when the freshest connection goes stale.
+  /// What the UI is given now; heartbeat mode: given again when it goes stale.
   void _give(_Watch watched) {
     watched.stale?.cancel();
     watched.stale = null;
@@ -124,14 +124,15 @@ class PresenceWatches {
       watched.value.value = null;
       return;
     }
+    final devices = _config.track == PresenceTrack.devices;
     if (_config.mode == PresenceMode.server) {
-      watched.value.value = UserPresence.of(watched.node);
+      watched.value.value = UserPresence.of(watched.node, devices: devices);
       return;
     }
     final staleAfter = _config.staleAfter;
     final serverNow = DateTime.now().add(_config.remote.clockOffset);
-    watched.value.value = UserPresence.of(watched.node, serverNow: serverNow, staleAfter: staleAfter);
-    final staleAt = UserPresence.staleAt(watched.node, staleAfter);
+    watched.value.value = UserPresence.of(watched.node, devices: devices, serverNow: serverNow, staleAfter: staleAfter);
+    final staleAt = UserPresence.staleAt(watched.node, staleAfter, devices: devices);
     if (staleAt == null || !staleAt.isAfter(serverNow)) return;
     watched.stale = Timer(staleAt.difference(serverNow), () => _give(watched));
   }

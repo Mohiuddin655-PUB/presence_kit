@@ -12,14 +12,14 @@ abstract class OwnPresenceWrites {
   /// What the app gave.
   final PresenceConfig config;
 
-  /// The version mark this package writes.
+  /// The version mark the devices track writes.
   static const version = 1;
 
   /// The signed-in uid; empty when none.
   String uid = '';
 
-  /// This connection: the one this device last wrote; null when it has none.
-  String? connection;
+  /// Online was written since it connected.
+  bool onlineWritten = false;
 
   /// Hidden was written since it connected.
   bool hiddenWritten = false;
@@ -32,75 +32,82 @@ abstract class OwnPresenceWrites {
 
   Timer? _beats;
 
+  /// Raised each time the connection is forgotten, so a Go online that ends after it changes nothing.
+  int _era = 0;
+
   bool get _heartbeat => config.mode == PresenceMode.heartbeat;
+
+  /// Devices track: this device's own connection; null in the state track.
+  String? get _device => config.track == PresenceTrack.devices ? config.remote.deviceId() : null;
 
   /// Active Status on and the account may use the app.
   bool get shown => config.activeStatus.value && config.mayUse.value;
 
-  /// The connection is lost or forgotten: the next Go online writes a new one.
+  /// The connection is lost or forgotten: the next Go online writes online again.
   void forgetConnection() {
     stopBeats();
-    connection = null;
+    _era++;
+    onlineWritten = false;
     hiddenWritten = false;
   }
 
-  /// A new connection: its disconnect write (server mode) or the stale ones removed (heartbeat mode), then online.
+  /// Its disconnect write (server mode) or the stale connections removed (devices track, heartbeat mode), then online.
   Future<void> writeOnline(String id) async {
     final remote = config.remote;
-    final made = remote.newConnectionId();
-    // Kept before the write, so a logout meanwhile knows what to remove.
-    connection = made;
+    final device = _device;
+    final era = _era;
     final written = await _write(PresenceErrors.online, () async {
-      if (_heartbeat) {
+      if (!_heartbeat) {
+        await remote.leaveDisconnect(id, device: device);
+      } else if (device != null) {
         await _removeStale(id);
-      } else {
-        await remote.leaveDisconnect(id, made);
       }
-      await remote.online(id, made, heartbeat: _heartbeat, version: version);
+      await remote.online(id, device: device, heartbeat: _heartbeat, version: device == null ? null : version);
     });
-    if (connection != made) return;
-    if (!written) {
-      connection = null;
-      return;
-    }
+    if (era != _era || !written) return;
+    onlineWritten = true;
     hiddenWritten = false;
     _beats?.cancel();
     // server mode needs no beat: its disconnect write sets the last active time.
     if (_heartbeat || config.beatWhileOnline) _beats = Timer.periodic(config.heartbeatEvery, (_) => unawaited(_beat()));
   }
 
-  /// This connection removed; offline with the server's time. [timeout] (signing out): a write still queued counts as
-  /// not written, as it won't be sent once signed out. False when this connection is still there.
+  /// Offline with the server's time (devices track: this connection removed too). [timeout] (signing out): a write
+  /// still queued counts as not written, as it won't be sent once signed out. False when not written.
   Future<bool> writeOffline(String id, {Duration? timeout}) async {
     stopBeats();
-    final made = connection;
-    if (made == null) return true;
-    final written = await _write(PresenceErrors.offline, () => config.remote.offline(id, made, timeout: timeout), queuedCounts: timeout == null);
+    final written = await _write(
+      PresenceErrors.offline,
+      () => config.remote.offline(id, device: _device, timeout: timeout),
+      queuedCounts: timeout == null,
+    );
     if (!written) return false;
     await cancelDisconnectIfAny(id);
-    if (connection == made) connection = null;
+    onlineWritten = false;
     return true;
   }
 
-  /// This connection removed; offline, at 0, hidden. The heartbeat stops first, so no beat brings it back. As
-  /// [writeOffline] for [timeout] and what it gives.
+  /// Offline, at 0, hidden (devices track: this connection removed too). The heartbeat stops first, so no beat sets a
+  /// time. As [writeOffline] for [timeout] and what it gives.
   Future<bool> writeHidden(String id, {Duration? timeout}) async {
     stopBeats();
-    final made = connection;
-    final written = await _write(PresenceErrors.hidden, () => config.remote.hidden(id, made, timeout: timeout), queuedCounts: timeout == null);
-    if (!written) return made == null;
+    final written = await _write(
+      PresenceErrors.hidden,
+      () => config.remote.hidden(id, device: _device, timeout: timeout),
+      queuedCounts: timeout == null,
+    );
+    if (!written) return false;
     hiddenWritten = true;
+    onlineWritten = false;
     await cancelDisconnectIfAny(id);
-    if (connection == made) connection = null;
     return true;
   }
 
-  /// server mode: the disconnect write left for this connection cancelled. [throws]: a failure is passed on.
+  /// server mode: the disconnect write left cancelled. [throws]: a failure is passed on.
   Future<void> cancelDisconnectIfAny(String id, {bool throws = false}) async {
-    final made = connection;
-    if (_heartbeat || made == null) return;
+    if (_heartbeat) return;
     try {
-      await config.remote.cancelDisconnect(id, made);
+      await config.remote.cancelDisconnect(id);
     } on Object catch (error, stack) {
       if (throws) rethrow;
       if (error is! TimeoutException) config.onError?.call(error, stack, PresenceErrors.offline);
@@ -140,14 +147,13 @@ abstract class OwnPresenceWrites {
 
   Future<void> _beat() async {
     final id = uid;
-    final made = connection;
-    if (id.isEmpty || made == null) return stopBeats();
+    if (id.isEmpty || !onlineWritten) return stopBeats();
     // Cut off: skipped; heartbeat mode, it goes stale if it stays so.
     if (!connected) return;
     try {
-      if (await config.remote.beat(id, made, heartbeat: _heartbeat)) return;
+      if (await config.remote.beat(id, device: _device, heartbeat: _heartbeat)) return;
       // Gone (removed, or the account deleted): nothing brought back.
-      if (connection == made) connection = null;
+      onlineWritten = false;
       stopBeats();
     } on TimeoutException {
       // Tried again at the next beat.

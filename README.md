@@ -21,7 +21,6 @@ PresenceBuilder(uid: uid, builder: (context, presence, child) => ...);   // auto
 final p = Presences.i.watch(uid); /* ... */ Presences.i.unwatch(uid);      // manual
 ```
 
-The flow: docs/anom/architectures/{flowcharts,algorithms,diagrams,schemas}/presences.
 
 ## Online count
 
@@ -78,4 +77,4 @@ The package's reads are one small read per `countRefresh` while someone listens;
 online node each run, so choose its timer by your size; the more often it counts, the more it costs.
 
 In this repo, the server side is `firebase/functions/src/presence/count_online.ts` (`countOnline`, every 5 minutes,
-writing `v2/stats/online/count`); see `docs/anom/architectures/*/online_count`.
+writing `v2/stats/online/count`).

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show VoidCallback, ValueNotifier;
 import '../error_codes/presence_errors.dart';
 import 'presence_config.dart';
 
-/// How many have the app open, as the server last counted it (docs/anom/architectures/*/online_count, presence_kit):
+/// How many have the app open, as the server last counted it:
 /// one for the whole app, followed only while anyone listens; null while there is none. The counting is the server's;
 /// this only reads it, every [PresenceConfig.countRefresh], or live with [PresenceConfig.countLive].
 class PresenceCount extends ValueNotifier<int?> {

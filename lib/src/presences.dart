@@ -6,7 +6,7 @@ import 'presence_config.dart';
 import 'presence_watches.dart';
 import 'user_presence.dart';
 
-/// Who is online (docs/anom/architectures/*/presences): the signed-in account's own presence, and others' while they
+/// Who is online: the signed-in account's own presence, and others' while they
 /// are on screen. [init] once, then [i].
 class Presences {
   Presences._(PresenceConfig config) : _own = OwnPresence(config), _watches = PresenceWatches(config), count = PresenceCount(config);

@@ -7,7 +7,7 @@ import 'presence_config.dart';
 
 /// How many have the app open, as the server last counted it:
 /// one for the whole app, followed only while anyone listens; null while there is none. The counting is the server's;
-/// this only reads it, every [PresenceConfig.countRefresh], or live with [PresenceConfig.countLive].
+/// this only follows it, live with [PresenceConfig.countLive] (the default), or read every [PresenceConfig.countRefresh].
 class PresenceCount extends ValueNotifier<int?> {
   /// Reads again when this phone is back online.
   PresenceCount(this._config) : super(null) {

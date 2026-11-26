@@ -43,7 +43,7 @@ class PresenceConfig {
     this.signOutTimeout = const Duration(seconds: 3),
     this.beatWhileOnline = false,
     this.countRefresh = const Duration(minutes: 1),
-    this.countLive = false,
+    this.countLive = true,
     this.onError,
   }) {
     if (staleAfter < heartbeatEvery * 2) {
@@ -86,10 +86,11 @@ class PresenceConfig {
   /// set a time. heartbeat mode always beats.
   final bool beatWhileOnline;
 
-  /// The online count is read again this often while anyone listens (not with [countLive]).
+  /// With [countLive] off, the online count is read again this often while anyone listens.
   final Duration countRefresh;
 
-  /// The online count is listened to live ([PresenceRemote.watchCount]) instead of read every [countRefresh].
+  /// The online count is listened to live ([PresenceRemote.watchCount]), the default: one download per server count.
+  /// Off, it is read every [countRefresh] instead.
   final bool countLive;
 
   /// The longest [Presences.stop] and [Presences.remove] wait for their write.

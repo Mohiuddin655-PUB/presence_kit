@@ -34,7 +34,7 @@ can run something on a timer.
 |---|---|
 | Your server | Every few minutes, counts the presence nodes that are online and writes the number somewhere your app can read. |
 | `PresenceRemote.readCount()` / `watchCount()` | Your delegate reads that number once, or listens to it live. Return `null` when there is none. |
-| `presence_kit` | Follows it once for the whole app and shares it with every listener: reads again each `countRefresh` (the default), or, with `countLive`, listens to every change. Skips while the phone is offline, never runs two reads at once, and stops when no one listens. |
+| `presence_kit` | Follows it once for the whole app and shares it with every listener: listens to every change with `countLive` (the default), or, with it off, reads again each `countRefresh`. Skips while the phone is offline, never runs two reads at once, and stops when no one listens. |
 | Your UI | Decides what to show: the number, a fallback, or nothing. |
 
 ### Counting on the server (what "online" means)
@@ -59,8 +59,8 @@ class MyRemote implements PresenceRemote {
   // ...
 }
 
-// 2. How often to read it again while someone listens; or countLive: true to follow every change (watchCount).
-Presences.init(PresenceConfig(remote: MyRemote(), countRefresh: const Duration(minutes: 1), countLive: false, /* ... */));
+// 2. Live by default (watchCount); or countLive: false to read it again each countRefresh while someone listens.
+Presences.init(PresenceConfig(remote: MyRemote(), countLive: false, countRefresh: const Duration(minutes: 1), /* ... */));
 
 // 3a. Auto: a widget that follows the count while it is on screen.
 PresenceCounter(builder: (context, count, child) => Text(count == null ? '' : '$count online'));
@@ -73,7 +73,7 @@ count.removeListener(onCount);
 
 ### Cost
 
-The package's reads are one small read per `countRefresh` while someone listens; with `countLive`, one listener that hears each new count (once per server count). The server's count reads every
+The package's reads are, by default (`countLive`), one listener that hears each new count (once per server count); with it off, one small read per `countRefresh` while someone listens. The server's count reads every
 online node each run, so choose its timer by your size; the more often it counts, the more it costs.
 
 In this repo, the server side is `firebase/functions/src/presence/count_online.ts` (`countOnline`, every 5 minutes,

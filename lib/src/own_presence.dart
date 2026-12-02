@@ -23,6 +23,9 @@ class OwnPresence extends OwnPresenceWrites {
   Timer? _grace;
   Future<void>? _goingOnline;
 
+  /// When the app last left the screen, to tell a grace that never ran (the phone froze the app) from a quick switch.
+  DateTime? _hiddenAt;
+
   /// Active Status and may-use as last applied, so only a real change writes.
   late bool _lastShown;
 
@@ -97,11 +100,20 @@ class OwnPresence extends OwnPresenceWrites {
     onScreen = true;
     _grace?.cancel();
     _grace = null;
+    final hiddenAt = _hiddenAt;
+    _hiddenAt = null;
+    // Away past the grace yet never set offline: the phone froze the app, and the server may have set it offline
+    // meanwhile, so online is written again.
+    if (hiddenAt != null && onlineWritten && DateTime.now().difference(hiddenAt) > config.offlineGrace) {
+      stopBeats();
+      onlineWritten = false;
+    }
     unawaited(goOnline());
   }
 
   void _hide() {
     onScreen = false;
+    _hiddenAt = DateTime.now();
     _grace?.cancel();
     _grace = Timer(config.offlineGrace, _leftScreen);
   }

@@ -2,7 +2,7 @@
 
 Who is online, as on Messenger, for any app and any backend. No external package.
 
-- Online while the app is open; offline after `offlineGrace` once it leaves the screen.
+- Online while the app is open; offline as soon as it leaves the screen (`offlineGrace`, zero by default, as Android may freeze an app within seconds and its connection still looks open to the server).
 - `PresenceTrack.state` (default): one `state` for the account, shared by its devices: the last device to write wins.
   `PresenceTrack.devices`: one connection for each device (`PresenceRemote.deviceId()`, kept on the phone), so the
   account is online while any one of them is open.
@@ -10,6 +10,9 @@ Who is online, as on Messenger, for any app and any backend. No external package
 - One shared listener for each person on screen; closed `unwatchGrace` after the last screen leaves. A refused or failed one is listened to again after `rewatchAfter` (then twice as long, up to 16 times it), and at once when the net comes back, so a screen never stays on an old value.
 - `PresenceMode.server`: the backend writes a lost phone offline (devices track: removes its connection) itself.
   `PresenceMode.heartbeat`: an online device keeps its time fresh, and one older than `staleAfter` is gone.
+  With `beatWhileOnline` in server mode, someone online whose last active time is older than `staleAfter` shows
+  offline too (a frozen app whose disconnect write never ran); the time is read only when they go online or offline, and
+  again when it would go stale.
 
 ```dart
 Presences.init(PresenceConfig(remote: myRemote, activeStatus: ..., mayUse: ..., phoneOnline: ...));

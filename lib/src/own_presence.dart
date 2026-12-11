@@ -102,9 +102,9 @@ class OwnPresence extends OwnPresenceWrites {
     _grace = null;
     final hiddenAt = _hiddenAt;
     _hiddenAt = null;
-    // Away past the grace yet never set offline: the phone froze the app, and the server may have set it offline
-    // meanwhile, so online is written again.
-    if (hiddenAt != null && onlineWritten && DateTime.now().difference(hiddenAt) > config.offlineGrace) {
+    // Away for the grace: set offline (maybe still on its way), or never, as the phone froze the app and the server may
+    // have set it offline meanwhile; either way online is written again.
+    if (hiddenAt != null && onlineWritten && DateTime.now().difference(hiddenAt) >= config.offlineGrace) {
       stopBeats();
       onlineWritten = false;
     }
@@ -115,6 +115,9 @@ class OwnPresence extends OwnPresenceWrites {
     onScreen = false;
     _hiddenAt = DateTime.now();
     _grace?.cancel();
+    _grace = null;
+    // At once, before the phone may freeze the app.
+    if (config.offlineGrace == Duration.zero) return _leftScreen();
     _grace = Timer(config.offlineGrace, _leftScreen);
   }
 

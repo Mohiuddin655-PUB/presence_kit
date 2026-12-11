@@ -36,7 +36,7 @@ class PresenceConfig {
     required this.phoneOnline,
     this.mode = PresenceMode.server,
     this.track = PresenceTrack.state,
-    this.offlineGrace = const Duration(seconds: 10),
+    this.offlineGrace = Duration.zero,
     this.unwatchGrace = const Duration(seconds: 8),
     this.rewatchAfter = const Duration(minutes: 1),
     this.heartbeatEvery = const Duration(seconds: 60),
@@ -70,7 +70,9 @@ class PresenceConfig {
   /// What the account's node keeps: one state, or one connection for each device.
   final PresenceTrack track;
 
-  /// The app left the screen: offline only after this, so a quick switch doesn't show offline.
+  /// The app left the screen: offline only after this. Zero (the default) writes it at once: Android may freeze an app
+  /// within seconds of leaving the screen, before a timer runs, and a frozen app's connection still looks open to the
+  /// server, so it would stay online.
   final Duration offlineGrace;
 
   /// No screen shows someone: their listener closes only after this.
@@ -84,7 +86,8 @@ class PresenceConfig {
   /// the last active time.
   final Duration heartbeatEvery;
 
-  /// heartbeat mode: a connection not freshened within this is gone.
+  /// heartbeat mode: a connection not freshened within this is gone. server mode with [beatWhileOnline]: someone online
+  /// whose last active time is older than this is shown offline (a frozen app whose disconnect write never ran).
   final Duration staleAfter;
 
   /// server mode: beat while online too, refreshing the last active time, for a backend whose disconnect write can't

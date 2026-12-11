@@ -35,6 +35,9 @@ abstract class OwnPresenceWrites {
   /// Raised each time the connection is forgotten, so a Go online that ends after it changes nothing.
   int _era = 0;
 
+  /// Raised by each write, so an offline or hidden write that ends after a newer one leaves that one's state alone.
+  int _turn = 0;
+
   bool get _heartbeat => config.mode == PresenceMode.heartbeat;
 
   /// Devices track: this device's own connection; null in the state track.
@@ -56,6 +59,7 @@ abstract class OwnPresenceWrites {
     final remote = config.remote;
     final device = _device;
     final era = _era;
+    _turn++;
     final written = await _write(PresenceErrors.online, () async {
       if (!_heartbeat) {
         await remote.leaveDisconnect(id, device: device);
@@ -76,12 +80,15 @@ abstract class OwnPresenceWrites {
   /// still queued counts as not written, as it won't be sent once signed out. False when not written.
   Future<bool> writeOffline(String id, {Duration? timeout}) async {
     stopBeats();
+    final turn = ++_turn;
     final written = await _write(
       PresenceErrors.offline,
       () => config.remote.offline(id, device: _device, timeout: timeout),
       queuedCounts: timeout == null,
     );
     if (!written) return false;
+    // Back online meanwhile (the app came back at once): its disconnect write and state are kept.
+    if (turn != _turn) return true;
     await cancelDisconnectIfAny(id);
     onlineWritten = false;
     return true;
@@ -91,12 +98,14 @@ abstract class OwnPresenceWrites {
   /// time. As [writeOffline] for [timeout] and what it gives.
   Future<bool> writeHidden(String id, {Duration? timeout}) async {
     stopBeats();
+    final turn = ++_turn;
     final written = await _write(
       PresenceErrors.hidden,
       () => config.remote.hidden(id, device: _device, timeout: timeout),
       queuedCounts: timeout == null,
     );
     if (!written) return false;
+    if (turn != _turn) return true;
     hiddenWritten = true;
     onlineWritten = false;
     await cancelDisconnectIfAny(id);

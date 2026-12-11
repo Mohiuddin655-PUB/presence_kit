@@ -37,6 +37,29 @@ PresenceBuilder(
 );
 ```
 
+## Chat list badge
+
+`PresenceBadge` is the whole badge a chat list puts on an avatar: a dot while they are online, an orange dot just
+after they leave, then how long ago ("5m", "3h") in a pill for 12 hours, then nothing. The dot sits on the avatar's
+edge; the pill's end and bottom sit where the dot's are, its extra width going inwards; the avatar is cut around
+either, so the row shows through as the ring. It keeps itself current (a `PresenceClock` that stops once the pill
+hides). The times, the pill's words (localise them with `label`), the screen reader's label, the colours, the dot's
+size and ring, the place on the edge, the pill's text style, padding, corners and ring, a nudge to its words, the
+animation and the clock can all be set.
+
+```dart
+PresenceBuilder(
+  uid: uid,
+  child: Avatar(uid),
+  builder: (context, presence, avatar) => PresenceBadge(
+    online: presence?.online ?? false,
+    lastActive: presence?.lastActive,
+    label: (away) => away.inHours < 1 ? l10n.minutes(away.inMinutes) : l10n.hours(away.inHours),
+    child: avatar!,
+  ),
+);
+```
+
 ## Last active, kept current
 
 `PresenceClock` builds "Active 5m ago" again only at the moment it would read differently, not on a fixed tick: at the

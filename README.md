@@ -37,6 +37,25 @@ PresenceBuilder(
 );
 ```
 
+## Last active, kept current
+
+`PresenceClock` builds "Active 5m ago" again only at the moment it would read differently, not on a fixed tick: at the
+next whole minute for the first hour, the next whole hour for the first day, the next whole day for the first week,
+then never. Nothing runs while the person is online, or once `until` has gone (a badge that hides after 12 hours), and
+it builds again on coming back to the app. The steps, the limit, your own rule (`nextChange`), the refresh on resume
+and the clock itself can all be set.
+
+```dart
+PresenceBuilder(
+  uid: uid,
+  builder: (context, presence, _) => PresenceClock(
+    since: presence == null || presence.online ? null : presence.lastActive,
+    until: const Duration(hours: 12),
+    builder: (context, now) => Text(ago(now.difference(presence!.lastActive!))),
+  ),
+);
+```
+
 ## Online count
 
 How many people have the app open right now, for a "People online" line. The package **reads and shares** the

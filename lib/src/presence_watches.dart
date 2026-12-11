@@ -9,9 +9,6 @@ import 'user_presence.dart';
 
 /// Someone on screen, as [PresenceWatches] follows them.
 class _Watch {
-  _Watch(this.uid);
-
-  final String uid;
   final value = ValueNotifier<UserPresence?>(null);
   PresenceNode? node;
   StreamSubscription<PresenceNode?>? updates;
@@ -53,7 +50,7 @@ class PresenceWatches {
     if (uid.isEmpty) return ValueNotifier(null);
     var watched = _watched[uid];
     if (watched == null) {
-      watched = _Watch(uid);
+      watched = _Watch();
       _watched[uid] = watched;
       if (_started) _listen(uid, watched);
     }
@@ -172,29 +169,22 @@ class PresenceWatches {
     watched.stale = Timer(staleAt.difference(serverNow), () => _give(watched));
   }
 
-  /// server mode. Online by its state (or connections); with beatWhileOnline, while its last active time, read once
-  /// when listened to, is fresher than staleAfter: a frozen app's connection looks open, so its disconnect write never
-  /// runs. When it would go stale it is listened to again, which reads the time again; still stale, it shows offline
-  /// with that time and is checked again each staleAfter while on screen.
+  /// server mode. Online by its state (or connections); with beatWhileOnline, only while its last active time, which
+  /// each beat freshens, is fresher than staleAfter: a frozen app's connection looks open, so its disconnect write
+  /// never runs. Given again when it would go stale; the next beat or change gives it again anyway.
   void _giveServer(_Watch watched, bool devices, DateTime serverNow, Duration staleAfter) {
     final node = watched.node;
     final given = UserPresence.of(node, devices: devices);
-    if (node == null || given == null || !given.online || !_config.beatWhileOnline || node.at <= 0) {
+    if (node == null || given == null || !given.online || !_config.beatWhileOnline) {
       watched.value.value = given;
       return;
     }
     final staleAt = DateTime.fromMillisecondsSinceEpoch(node.at).add(staleAfter);
-    final fresh = staleAt.isAfter(serverNow);
-    watched.value.value = fresh ? given : UserPresence(online: false, lastActive: DateTime.fromMillisecondsSinceEpoch(node.at));
-    watched.stale = Timer(fresh ? staleAt.difference(serverNow) : staleAfter, () => _reread(watched));
-  }
-
-  /// [watched] listened to again, so its last active time is read again; what it shows stays until then.
-  void _reread(_Watch watched) {
-    watched.stale = null;
-    if (!_started || _watched[watched.uid] != watched || watched.updates == null) return;
-    unawaited(watched.updates?.cancel());
-    watched.updates = null;
-    _listen(watched.uid, watched);
+    if (!staleAt.isAfter(serverNow)) {
+      watched.value.value = UserPresence(online: false, lastActive: node.at > 0 ? DateTime.fromMillisecondsSinceEpoch(node.at) : null);
+      return;
+    }
+    watched.value.value = given;
+    watched.stale = Timer(staleAt.difference(serverNow), () => _give(watched));
   }
 }

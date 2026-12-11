@@ -11,8 +11,7 @@ Who is online, as on Messenger, for any app and any backend. No external package
 - `PresenceMode.server`: the backend writes a lost phone offline (devices track: removes its connection) itself.
   `PresenceMode.heartbeat`: an online device keeps its time fresh, and one older than `staleAfter` is gone.
   With `beatWhileOnline` in server mode, someone online whose last active time is older than `staleAfter` shows
-  offline too (a frozen app whose disconnect write never ran); the time is read only when they go online or offline, and
-  again when it would go stale.
+  offline too (a frozen app whose disconnect write never ran); `watch` then gives the time on each beat.
 
 ```dart
 Presences.init(PresenceConfig(remote: myRemote, activeStatus: ..., mayUse: ..., phoneOnline: ...));

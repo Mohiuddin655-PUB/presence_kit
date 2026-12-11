@@ -83,8 +83,8 @@ abstract interface class PresenceRemote {
   Stream<int?> watchCount();
 
   /// [uid]'s node, each time it changes; null when there is none. Fails with [PresenceRefused] when not allowed.
-  /// [devices]: the devices track, whose connections and version mark are given too. The last active time may be read
-  /// only when needed, not on each beat: when they go offline, and, for PresenceConfig.beatWhileOnline, once each time
-  /// it is listened to while they are online.
+  /// [devices]: the devices track, whose connections and version mark are given too. With
+  /// PresenceConfig.beatWhileOnline the last active time is given on each beat, as a frozen app is told by it; without
+  /// it, it may be read only when they go offline.
   Stream<PresenceNode?> watch(String uid, {bool devices = false});
 }

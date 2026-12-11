@@ -87,7 +87,8 @@ class PresenceConfig {
   final Duration heartbeatEvery;
 
   /// heartbeat mode: a connection not freshened within this is gone. server mode with [beatWhileOnline]: someone online
-  /// whose last active time is older than this is shown offline (a frozen app whose disconnect write never ran).
+  /// whose last active time is older than this is shown offline (a frozen app whose disconnect write never ran); its
+  /// watch must give that time on each beat.
   final Duration staleAfter;
 
   /// server mode: beat while online too, refreshing the last active time, for a backend whose disconnect write can't

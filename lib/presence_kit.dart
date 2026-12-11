@@ -1,5 +1,5 @@
 /// Who is online, as on Messenger, for any app and any backend: [Presences] (the own presence and others' while on
-/// screen), [PresenceBuilder] (auto), [PresenceConfig] (the mode and every time), and the backend behind
+/// screen), [PresenceBuilder] (auto), [PresenceDot] (a dot on an avatar with a see-through ring), [PresenceConfig] (the mode and every time), and the backend behind
 /// [PresenceRemote]. See README.md.
 library;
 
@@ -9,6 +9,7 @@ export 'src/presence_builder.dart';
 export 'src/presence_config.dart';
 export 'src/presence_count.dart';
 export 'src/presence_counter.dart';
+export 'src/presence_dot.dart';
 export 'src/presence_remote.dart';
 export 'src/presences.dart';
 export 'src/user_presence.dart';

@@ -22,6 +22,21 @@ final p = Presences.i.watch(uid); /* ... */ Presences.i.unwatch(uid);      // ma
 ```
 
 
+## Online dot
+
+`PresenceDot` puts a dot on an avatar's edge and cuts the avatar around it, so the ring is see-through: whatever is
+behind the avatar shows, in any theme. Every part can be set: colour, size, gap (the ring), the dot's and the avatar's
+shapes, where on the edge (an alignment, following the reading direction), inset, offset, a border, your own widget
+for the dot, the screen reader's label, and the show and hide animation (instant with the phone's animations off).
+
+```dart
+PresenceBuilder(
+  uid: uid,
+  child: Avatar(uid),
+  builder: (context, presence, avatar) => PresenceDot(show: presence?.online ?? false, size: const Size.square(12), gap: 2, child: avatar!),
+);
+```
+
 ## Online count
 
 How many people have the app open right now, for a "People online" line. The package **reads and shares** the

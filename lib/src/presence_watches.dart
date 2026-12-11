@@ -16,9 +16,15 @@ class _Watch {
   Timer? closing;
   Timer? stale;
 
+  /// Listening again after a refusal or a failure, and how many in a row.
+  Timer? again;
+  int failures = 0;
+
   void close() {
     closing?.cancel();
     stale?.cancel();
+    again?.cancel();
+    again = null;
     unawaited(updates?.cancel());
     updates = null;
   }
@@ -88,19 +94,41 @@ class PresenceWatches {
   }
 
   void _listen(String uid, _Watch watched) {
+    watched.again?.cancel();
+    watched.again = null;
     watched.updates = _config.remote
         .watch(uid, devices: _config.track == PresenceTrack.devices)
         .listen(
           (node) {
             watched.node = node;
+            watched.failures = 0;
             _give(watched);
           },
           onError: (Object error, StackTrace stack) {
-            // Refused (not a contact, unmatched, blocked): the next watch listens again.
+            // Refused (not allowed, or not yet) is expected; anything else is worth a report.
             if (error is! PresenceRefused) _config.onError?.call(error, stack, PresenceErrors.watch);
-            _drop(uid, watched);
+            _failed(uid, watched);
           },
         );
+  }
+
+  /// The listener ended with an error: nothing shown meanwhile, but the watch is kept (each screen holds its value) and
+  /// listens again later, as a refusal or a failure may not last.
+  void _failed(String uid, _Watch watched) {
+    if (watched.screens == 0) return _drop(uid, watched);
+    // Shown on a screen, so no closing is waiting.
+    watched.close();
+    // What it heard may be old now: nothing is shown until it hears again.
+    watched.node = null;
+    watched.value.value = null;
+    final wait = _config.rewatchAfter * (1 << (watched.failures < 4 ? watched.failures : 4));
+    watched.failures++;
+    watched.again = Timer(wait, () => _relisten(uid, watched));
+  }
+
+  /// [watched] listened to again, while it is still wanted and has no listener.
+  void _relisten(String uid, _Watch watched) {
+    if (_started && _watched[uid] == watched && watched.updates == null) _listen(uid, watched);
   }
 
   void _drop(String uid, _Watch watched) {
@@ -110,8 +138,14 @@ class PresenceWatches {
   }
 
   void _netChanged() {
-    for (final watched in _watched.values) {
-      _give(watched);
+    final online = _config.phoneOnline.value;
+    for (final MapEntry<String, _Watch>(key: uid, value: watched) in _watched.entries.toList()) {
+      // Back online: one waiting after a failure listens again now.
+      if (online && watched.updates == null && watched.again != null) {
+        _relisten(uid, watched);
+      } else {
+        _give(watched);
+      }
     }
   }
 

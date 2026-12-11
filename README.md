@@ -7,7 +7,7 @@ Who is online, as on Messenger, for any app and any backend. No external package
   `PresenceTrack.devices`: one connection for each device (`PresenceRemote.deviceId()`, kept on the phone), so the
   account is online while any one of them is open.
 - Hidden (offline, no last active) while Active Status is off or the account may not use the app.
-- One shared listener for each person on screen; closed `unwatchGrace` after the last screen leaves.
+- One shared listener for each person on screen; closed `unwatchGrace` after the last screen leaves. A refused or failed one is listened to again after `rewatchAfter` (then twice as long, up to 16 times it), and at once when the net comes back, so a screen never stays on an old value.
 - `PresenceMode.server`: the backend writes a lost phone offline (devices track: removes its connection) itself.
   `PresenceMode.heartbeat`: an online device keeps its time fresh, and one older than `staleAfter` is gone.
 

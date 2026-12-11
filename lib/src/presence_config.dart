@@ -38,6 +38,7 @@ class PresenceConfig {
     this.track = PresenceTrack.state,
     this.offlineGrace = const Duration(seconds: 10),
     this.unwatchGrace = const Duration(seconds: 8),
+    this.rewatchAfter = const Duration(minutes: 1),
     this.heartbeatEvery = const Duration(seconds: 60),
     this.staleAfter = const Duration(minutes: 2),
     this.signOutTimeout = const Duration(seconds: 3),
@@ -74,6 +75,10 @@ class PresenceConfig {
 
   /// No screen shows someone: their listener closes only after this.
   final Duration unwatchGrace;
+
+  /// Someone's listener was refused (not allowed, or not yet) or failed while a screen still shows them: listened to again
+  /// after this, then twice as long each time up to 16 times it, and at once when the phone's net comes back.
+  final Duration rewatchAfter;
 
   /// A beat while online: heartbeat mode refreshes the connection's own time; server mode, only with [beatWhileOnline],
   /// the last active time.
